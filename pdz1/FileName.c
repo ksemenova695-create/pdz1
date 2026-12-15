@@ -1,279 +1,279 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <math.h>
-#include <stdlib.h>
 #include <windows.h>
 
 #define PI 3.141592653589793
-#define LIMIT 10000.0
 #define WIDTH 61
 #define HEIGHT 21
+#define LIMIT 10000
+
+// Прототипы функций
+double Y(double x);
+double V(double x);
+int check_x(double x, int choice);
+double calculate(double x, int choice);
+void clear_input(void);
+void tabulate(double a, double b, double h, int choice);
+void graph(double a, double b, int choice);
+
+// Главная функция
+int main(void) {
+    int choice;
+    double a, b, h;
+
+    // Настройка русской кодировки
+    SetConsoleCP(CP_UTF8);
+    SetConsoleOutputCP(CP_UTF8);
+
+    while (1) {
+        printf("\n========================================\n");
+        printf("ПРОГРАММА ТАБУЛИРОВАНИЯ ФУНКЦИЙ\n");
+        printf("Вариант 28. Подзадача 1\n");
+        printf("========================================\n");
+
+        // Вывод меню с формулами функций
+        printf("1. Y(x) = x^2 - pi*x*cos(pi*x)\n");
+        printf("2. V(x) =\n");
+        printf("   (1+x+x^2)/(1+x^2), если x < 0\n");
+        printf("   sqrt(1+2*x/(1+x^2)), если 0 <= x < 1\n");
+        printf("0. Выход\n");
+        printf("Выберите функцию: ");
+
+        // Проверка выбора пункта меню
+        if (scanf("%d", &choice) != 1) {
+            printf("Ошибка ввода!\n");
+            clear_input();
+            continue;
+        }
+
+        clear_input();
+
+        if (choice == 0)
+            break;
+
+        if (choice != 1 && choice != 2) {
+            printf("Неверный пункт меню!\n");
+            continue;
+        }
+
+        // Ввод начала интервала
+        printf("Введите начало интервала: ");
+
+        if (scanf("%lf", &a) != 1) {
+            printf("Ошибка ввода!\n");
+            clear_input();
+            continue;
+        }
+
+        clear_input();
+
+        // Ввод конца интервала
+        printf("Введите конец интервала: ");
+
+        if (scanf("%lf", &b) != 1) {
+            printf("Ошибка ввода!\n");
+            clear_input();
+            continue;
+        }
+
+        clear_input();
+
+        // Ввод шага табулирования
+        printf("Введите шаг: ");
+
+        if (scanf("%lf", &h) != 1) {
+            printf("Ошибка ввода!\n");
+            clear_input();
+            continue;
+        }
+
+        clear_input();
+
+        // Проверка параметров табулирования
+        if (!(a < b)) {
+            printf("Начало должно быть меньше конца!\n");
+            continue;
+        }
+
+        if (!(a >= -LIMIT && b <= LIMIT)) {
+            printf("Допустимый диапазон: [-10000; 10000]\n");
+            continue;
+        }
+
+        if (!(h > 0 && h <= b - a)) {
+            printf("Недопустимый шаг!\n");
+            continue;
+        }
+
+        if ((b - a) / h > 9999) {
+            printf("Слишком маленький шаг!\n");
+            continue;
+        }
+
+        // Табулирование выбранной функции
+        tabulate(a, b, h, choice);
+
+        // Построение графика
+        graph(a, b, choice);
+    }
+
+    printf("\nРабота программы завершена.\n");
+
+    return 0;
+}
 
 // Вычисление функции Y(x)
-double calculate_Y(double x) {
-    // Проверка допустимого диапазона
-    if (!isfinite(x) || fabs(x) > LIMIT)
-        return NAN;
-
+double Y(double x) {
     return x * x - PI * x * cos(PI * x);
 }
 
 // Вычисление кусочной функции V(x)
-double calculate_V(double x) {
-    double d, r;
-
-    // Проверка допустимости аргумента
-    if (!isfinite(x) || fabs(x) > LIMIT)
-        return NAN;
-
-    d = 1 + x * x;
-
-    // Проверка знаменателя
-    if (d == 0)
-        return NAN;
-
-    if (x < 0) {
-        return (1 + x + x * x) / d;
-    }
-    else if (x < 1) {
-        r = 1 + 2 * x / d;
-
-        // Проверка подкоренного выражения
-        if (r < 0)
-            return NAN;
-
-        return sqrt(r);
-    }
-    else {
-        return NAN;
-    }
-}
-
-// Выбор математической функции
-double calculate(int choice, double x) {
-    if (choice == 1)
-        return calculate_Y(x);
+// Аргумент проверяется перед вызовом функции
+double V(double x) {
+    if (x < 0)
+        return (1 + x + x * x) / (1 + x * x);
     else
-        return calculate_V(x);
+        return sqrt(1 + 2 * x / (1 + x * x));
 }
 
-// Ввод числа с проверкой корректности
-double read_number(void) {
-    double x;
-    char line[128], extra;
-    int i, c;
+// Проверка допустимости аргумента
+int check_x(double x, int choice) {
+    if (!(x >= -LIMIT && x <= LIMIT))
+        return 0;
 
-    while (1) {
-        if (fgets(line, sizeof(line), stdin) == NULL)
-            exit(0);
+    // Функция V(x) задана только при x < 1
+    if (choice == 2 && x >= 1)
+        return 0;
 
-        // Проверка длины строки
-        for (i = 0; line[i] != '\0' && line[i] != '\n'; i++) {
-        }
+    return 1;
+}
 
-        if (line[i] != '\n' && !feof(stdin)) {
-            while ((c = getchar()) != '\n' && c != EOF) {
-            }
+// Вычисление выбранной функции
+double calculate(double x, int choice) {
+    if (choice == 1)
+        return Y(x);
+    else
+        return V(x);
+}
 
-            printf("Ошибка! Слишком длинная строка. Повторите ввод: ");
-            continue;
-        }
+// Очистка буфера ввода
+void clear_input(void) {
+    int c;
 
-        if (sscanf(line, "%lf %c", &x, &extra) == 1 &&
-            isfinite(x)) {
-            return x;
-        }
-
-        printf("Ошибка! Введите число: ");
+    while ((c = getchar()) != '\n' && c != EOF) {
     }
 }
 
-// Табулирование выбранной функции
-void tabulate(int choice, double a, double b, double h) {
+// Табулирование функции
+void tabulate(double a, double b, double h, int choice) {
     double x, y;
     int i, n;
 
-    // Определение количества шагов
-    n = (int)floor((b - a) / h + 1e-10);
+    n = (int)((b - a) / h + 0.000000001);
 
     printf("\n--- ТАБЛИЦА ЗНАЧЕНИЙ ---\n");
 
     if (choice == 1)
-        printf("%12s | %15s\n", "x", "Y(x)");
+        printf("%12s | %12s\n", "x", "Y(x)");
     else
-        printf("%12s | %15s\n", "x", "V(x)");
+        printf("%12s | %12s\n", "x", "V(x)");
 
-    printf("-------------+----------------\n");
+    printf("-------------+-------------\n");
 
-    // Вычисление значений функции с заданным шагом
     for (i = 0; i <= n; i++) {
         x = a + i * h;
 
         if (x > b)
             x = b;
 
-        y = calculate(choice, x);
-
-        // Проверка результата вычисления
-        if (isfinite(y))
-            printf("%12.4f | %15.4f\n", x, y);
-        else
-            printf("%12.4f | нет значения\n", x);
+        // Проверка ОДЗ перед вычислением
+        if (check_x(x, choice)) {
+            y = calculate(x, choice);
+            printf("%12.4f | %12.4f\n", x, y);
+        }
+        else {
+            printf("%12.4f | вне ОДЗ\n", x);
+        }
     }
 }
 
-// Построение графика функции
-void print_graph(int choice, double a, double b) {
-    double y[WIDTH];
-    double x, min = 0, max = 0;
-    int i, j, row;
-    int count = 0;
+// Построение графика функции в консоли
+void graph(double a, double b, int choice) {
+    double x, y, min, max, level, step;
+    int i, j, found = 0;
 
-    // Вычисление значений для построения графика
+    min = 0;
+    max = 0;
+
+    // Поиск минимального и максимального значений
     for (i = 0; i < WIDTH; i++) {
         x = a + (b - a) * i / (WIDTH - 1);
 
-        if (i == WIDTH - 1)
-            x = b;
+        if (check_x(x, choice)) {
+            y = calculate(x, choice);
 
-        y[i] = calculate(choice, x);
+            if (found == 0) {
+                min = y;
+                max = y;
+                found = 1;
+            }
 
-        if (!isfinite(y[i]))
-            continue;
+            if (y < min)
+                min = y;
 
-        // Поиск минимального и максимального значений
-        if (count == 0 || y[i] < min)
-            min = y[i];
-
-        if (count == 0 || y[i] > max)
-            max = y[i];
-
-        count++;
+            if (y > max)
+                max = y;
+        }
     }
 
     // Проверка наличия допустимых точек
-    if (count == 0) {
+    if (found == 0) {
         printf("\nНет допустимых точек для графика.\n");
         return;
     }
 
-    // Защита от деления на ноль
-    if (max == min) {
-        max += 1;
-        min -= 1;
+    // Если все значения одинаковые
+    if (min == max) {
+        min = min - 1;
+        max = max + 1;
     }
 
-    printf("\n--- ГРАФИК ФУНКЦИИ ---\n\n");
+    // Определение масштаба графика
+    step = (max - min) / (HEIGHT - 1);
 
-    // Построение графика с автоматическим масштабом
+    printf("\n--- ГРАФИК ФУНКЦИИ ---\n");
+
     for (i = 0; i < HEIGHT; i++) {
-        printf("%10.4f |",
-            max - (max - min) * i / (HEIGHT - 1));
+        level = max - i * step;
+
+        printf("%12.4f |", level);
 
         for (j = 0; j < WIDTH; j++) {
-            if (!isfinite(y[j])) {
-                printf(" ");
-                continue;
+            x = a + (b - a) * j / (WIDTH - 1);
+
+            if (check_x(x, choice)) {
+                y = calculate(x, choice);
+
+                if (fabs(y - level) <= step / 2)
+                    printf("*");
+                else
+                    printf(" ");
             }
-
-            row = (int)((max - y[j]) / (max - min)
-                * (HEIGHT - 1) + 0.5);
-
-            if (row == i)
-                printf("*");
-            else
+            else {
                 printf(" ");
+            }
         }
 
         printf("\n");
     }
 
-    printf("           +");
+    printf("             +");
 
     for (i = 0; i < WIDTH; i++)
         printf("-");
 
     printf("\n");
-    printf("Начало x: %.4f, конец x: %.4f\n", a, b);
-    printf("Пропущено точек: %d\n", WIDTH - count);
-}
-
-// Главная функция программы
-int main(void) {
-    int choice;
-    double input, a, b, h;
-
-    // Настройка русской кодировки
-    SetConsoleCP(CP_UTF8);
-    SetConsoleOutputCP(CP_UTF8);
-
-    // Главное меню программы
-    while (1) {
-        printf("\n====================================\n");
-        printf("   ПРОГРАММА ТАБУЛИРОВАНИЯ ФУНКЦИЙ\n");
-        printf("           Вариант № 28\n");
-        printf("====================================\n");
-        printf("1. Табулировать функцию Y(x)\n");
-        printf("2. Табулировать функцию V(x)\n");
-        printf("0. Выход\n");
-        printf("Выберите функцию: ");
-
-        input = read_number();
-
-        // Проверка правильности выбора
-        if (input != 0 && input != 1 && input != 2) {
-            printf("Ошибка! Неверный пункт меню.\n");
-            continue;
-        }
-
-        choice = (int)input;
-
-        // Завершение работы программы
-        if (choice == 0)
-            break;
-
-        // Ввод параметров табуляции
-        printf("Введите начало интервала: ");
-        a = read_number();
-
-        printf("Введите конец интервала: ");
-        b = read_number();
-
-        printf("Введите шаг: ");
-        h = read_number();
-
-        // Проверка границ интервала
-        if (a >= b) {
-            printf("Ошибка! Начало должно быть меньше конца.\n");
-            continue;
-        }
-
-        if (fabs(a) > LIMIT || fabs(b) > LIMIT) {
-            printf("Ошибка! Границы должны быть от -10000 до 10000.\n");
-            continue;
-        }
-
-        // Проверка положительности шага
-        if (h <= 0) {
-            printf("Ошибка! Шаг должен быть больше нуля.\n");
-            continue;
-        }
-
-        // Ограничение количества вычислений
-        if ((b - a) / h > 9999 ||
-            a + h <= a || b - h >= b) {
-            printf("Ошибка! Слишком маленький шаг.\n");
-            continue;
-        }
-
-        // Вывод таблицы значений
-        tabulate(choice, a, b, h);
-
-        // Построение графика выбранной функции
-        print_graph(choice, a, b);
-    }
-
-    printf("\nРабота программы завершена.\n");
-
-    return 0;
+    printf("Начало x: %.4f\n", a);
+    printf("Конец x: %.4f\n", b);
 }
